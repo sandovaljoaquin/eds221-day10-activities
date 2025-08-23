@@ -1,0 +1,112 @@
+---
+title: "Day 10 Afternoon"
+author: "Joaquin Sandoval"
+date: "2025-08-22"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+library(tidyverse)
+library(here)
+library(janitor)
+library(dplyr)
+library(lubridate)
+```
+
+```{r}
+#Reading in both data sets 
+
+ice_cover <- read_csv(here("data", "icecover_ntl33_v7.csv"), na = c("-999"))
+
+meteorological <- read_csv(here("data", "meteor_ntl20_v6.csv"))
+
+```
+
+```{r}
+# Visualization comparing ice duration across lakes in Madison Lake Area
+  
+  ggplot(ice_cover, 
+         aes(x = ice_duration,
+             y = lakeid)) + 
+  geom_boxplot() + 
+  labs(x = "Ice Duration (Days)",
+       y = "Lake")
+
+ 
+```
+
+```{r}
+# Find the mean ice cover duration in Madison Lake Area by year 
+
+mean_ice_duration <- ice_cover |> 
+  group_by(year4) |> 
+  summarise(mean_duration = mean(ice_duration, na.rm = TRUE)) |> 
+  ungroup()
+
+# Why are there multiple observations for each year?
+```
+
+```{r}
+#Create an exploratory visualization of mean ice cover duration by year 
+
+ggplot(data = mean_ice_duration, 
+       aes(x = year4, 
+           y = mean_duration)) + 
+  geom_line()
+
+# Although there are frequent fluctuations on a smaller time scale, there seems to be a downward trend in mean ice cover duration from ~ 1850 to 2020
+  
+
+```
+
+```{r}
+# Find the mean air temperature by year using observations from winter months 
+
+weather_summary <- meteorological |> 
+  group_by(year4) |> 
+  dplyr::filter(month %in% c(1, 2, 12)) |> 
+  summarize(mean_temp = mean(ave_air_temp_adjusted, na.rm = TRUE)) |> 
+  ungroup()
+
+#Plot
+
+ggplot(weather_summary, 
+       aes(x = year4, 
+           y = mean_temp)) + 
+  geom_line()
+
+# Again, there are fluctuations over small time scales but overall, the mean air temperatures for the winter months are trending up. 
+```
+```{r}
+# join the mean winter air temperatures to the mean ice duration 
+
+ice_cover_and_air_temp <- mean_ice_duration |> 
+  full_join(weather_summary) |> 
+  drop_na()
+
+# Create a scatterplot with of temperatures vs ice duration 
+
+ggplot(ice_cover_and_air_temp, 
+       aes(x = mean_temp, 
+           y = mean_duration)) + 
+  geom_point()
+
+ # There is a an inverse relationship between mean ice cover duration and mean air temperatures. 
+
+```
+
+```{r}
+
+# explore thaw dates since 1970 
+
+thaw_dates <- ice_cover |> 
+  dplyr::filter(year4 %in% c(1970:2019))|> 
+   mutate(day_ice_off = lubridate::yday(ice_off))
+
+
+```
+
