@@ -105,8 +105,17 @@ ggplot(ice_cover_and_air_temp,
 
 thaw_dates <- ice_cover |> 
   dplyr::filter(year4 %in% c(1970:2019))|> 
-   mutate(day_ice_off = lubridate::yday(ice_off))
+   mutate(day_ice_off = lubridate::ymd(ice_off)) |>  
+  mutate(day_of_year = lubridate::yday(day_ice_off))
+
+#Plotting w geom_line()
+
+ggplot(data = thaw_dates, 
+       aes(x = year4, 
+       y = day_of_year))+ 
+  geom_line()
 
 
+#From 1970, the number of days into the year that the lakes thaw is trending down. Much like the mean temperature and mean duration plots, there is up-and-down fluctuation, but the highs and lows are decreasing with time. 
 ```
 
